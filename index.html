@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PocketEdge — Shake Up the Pokémon TCG Pocket Meta</title>
+  <meta name="description" content="PocketEdge's neural AI plays thousands of real Pokémon TCG Pocket matches to uncover hidden off-meta decks, optimize 20-card lists, and shake up new pack metas early." />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070d24;
+      --navy: #0a1333;
+      --panel: rgba(15, 25, 62, 0.84);
+      --border: rgba(103, 215, 247, 0.16);
+      --border-hi: rgba(103, 215, 247, 0.42);
+      --text: #f8fafc;
+      --muted: #9eb3d6;
+
+      /* PocketEdge Holo Prism Palette */
+      --sky: #67d7f7;
+      --royal: #4a72f5;
+      --violet: #8523f4;
+      --magenta: #ce34f2;
+      --pink: #e85ba5;
+      --amber: #f19c50;
+      --yellow: #ebff5d;
+      --holo-grad: linear-gradient(120deg, #67d7f7 0%, #4a72f5 24%, #8523f4 46%, #ce34f2 66%, #e85ba5 80%, #f19c50 92%, #ebff5d 100%);
+      --btn-grad: linear-gradient(135deg, #4a72f5 0%, #8523f4 55%, #ce34f2 100%);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(920px 520px at 50% -14%, rgba(133, 35, 244, 0.28), transparent 68%),
+        radial-gradient(640px 440px at 88% 14%, rgba(103, 215, 247, 0.18), transparent 65%),
+        radial-gradient(560px 420px at 10% 78%, rgba(232, 91, 165, 0.14), transparent 66%),
+        radial-gradient(460px 340px at 78% 88%, rgba(241, 156, 80, 0.10), transparent 65%),
+        var(--bg);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(103, 215, 247, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(103, 215, 247, 0.04) 1px, transparent 1px);
+      background-size: 48px 48px;
+      mask-image: radial-gradient(ellipse at 50% 25%, black 30%, transparent 80%);
+      z-index: 0;
+    }
+
+    a { color: inherit; text-decoration: none; }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+    .wrap {
+      position: relative;
+      z-index: 1;
+      width: min(1080px, 92vw);
+      margin: 0 auto;
+      padding: 24px 0 56px;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+
+    /* Top bar */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 24px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      font-size: 1.3rem;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+    }
+    .brand img {
+      width: 44px;
+      height: 44px;
+      display: block;
+      filter: drop-shadow(0 6px 16px rgba(133, 35, 244, 0.35));
+    }
+    .brand-edge { color: var(--sky); }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .pill-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--sky);
+      background: rgba(103, 215, 247, 0.10);
+      border: 1px solid rgba(103, 215, 247, 0.32);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--yellow);
+      box-shadow: 0 0 10px var(--yellow);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.55; transform: scale(0.85); }
+    }
+    .preview-link {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      transition: 0.15s ease;
+    }
+    .preview-link:hover {
+      color: var(--text);
+      border-color: var(--border-hi);
+      background: rgba(103, 215, 247, 0.08);
+    }
+
+    /* Main Hero Split */
+    .hero {
+      display: grid;
+      grid-template-columns: 1.24fr 1fr;
+      gap: 36px;
+      align-items: center;
+      margin: 26px 0 48px;
+    }
+    .eyebrow {
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--sky);
+      margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0 0 18px;
+      font-size: clamp(2.35rem, 4.8vw, 3.7rem);
+      font-weight: 900;
+      line-height: 1.05;
+      letter-spacing: -0.035em;
+    }
+    .grad {
+      background: var(--holo-grad);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .hero-copy {
+      margin: 0 0 26px;
+      font-size: 1.05rem;
+      color: #c9d8f0;
+      max-width: 540px;
+    }
+
+    /* Waitlist Card with subtle Holo top accent */
+    .waitlist-box {
+      position: relative;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-hi);
+      border-radius: 18px;
+      padding: 18px;
+      max-width: 540px;
+      box-shadow: 0 20px 55px rgba(4, 8, 24, 0.55);
+      overflow: hidden;
+    }
+    .waitlist-box::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--holo-grad);
+    }
+    .wl-form {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .wl-input {
+      flex: 1 1 230px;
+      background: #070d24;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px 14px;
+      font-family: inherit;
+      font-size: 0.94rem;
+    }
+    .wl-input:focus {
+      outline: none;
+      border-color: var(--sky);
+      box-shadow: 0 0 0 3px rgba(103, 215, 247, 0.18);
+    }
+    .btn-primary {
+      background: var(--btn-grad);
+      color: #fff;
+      border: 0;
+      border-radius: 11px;
+      padding: 12px 22px;
+      font-family: inherit;
+      font-size: 0.94rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: 0.15s ease;
+      box-shadow: 0 10px 28px rgba(133, 35, 244, 0.36);
+    }
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.1);
+    }
+    .wl-note {
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* Sneak Peek Proof Panel */
+    .proof-card {
+      background: linear-gradient(160deg, rgba(133, 35, 244, 0.18), rgba(10, 19, 51, 0.96) 55%);
+      border: 1px solid rgba(206, 52, 242, 0.34);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(4, 8, 24, 0.6);
+      position: relative;
+      overflow: hidden;
+    }
+    .proof-card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: var(--holo-grad);
+    }
+    .proof-card::after {
+      content: "";
+      position: absolute;
+      top: -60px;
+      right: -60px;
+      width: 200px;
+      height: 200px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(232, 91, 165, 0.22), transparent 70%);
+      pointer-events: none;
+    }
+    .proof-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .badge-tag {
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(235, 255, 93, 0.12);
+      color: var(--yellow);
+      border: 1px solid rgba(235, 255, 93, 0.34);
+    }
+    .badge-zero {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--sky);
+    }
+    .proof-title {
+      margin: 0 0 6px;
+      font-size: 1.32rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+    .proof-sub {
+      margin: 0 0 18px;
+      font-size: 0.86rem;
+      color: var(--muted);
+    }
+    .bars {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .bar-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.84rem;
+    }
+    .bar-top {
+      display: flex;
+      justify-content: space-between;
+      font-weight: 600;
+    }
+    .bar-track {
+      height: 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--holo-grad);
+    }
+    .bar-fill.mid {
+      background: linear-gradient(90deg, var(--royal), var(--sky));
+    }
+    .good { color: var(--yellow); }
+    .mid-txt { color: var(--sky); }
+    .proof-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* 4 Pillars Grid */
+    .pillars {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 42px;
+    }
+    .pillar {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px 18px;
+      transition: 0.15s ease;
+    }
+    .pillar:hover {
+      border-color: rgba(206, 52, 242, 0.45);
+      transform: translateY(-2px);
+    }
+    .p-kicker {
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--sky);
+      margin-bottom: 8px;
+    }
+    .pillar:nth-child(2) .p-kicker { color: var(--magenta); }
+    .pillar:nth-child(3) .p-kicker { color: var(--amber); }
+    .pillar:nth-child(4) .p-kicker { color: var(--yellow); }
+    .pillar h3 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+      font-weight: 800;
+    }
+    .pillar p {
+      margin: 0;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    /* Footer */
+    .foot {
+      margin-top: auto;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+    .foot-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-style: italic;
+      font-weight: 900;
+      font-size: 0.96rem;
+      color: #fff;
+    }
+    .foot-slash {
+      display: inline-block;
+      width: 3px;
+      height: 15px;
+      transform: skewX(-20deg);
+      border-radius: 2px;
+      background: var(--holo-grad);
+    }
+
+    @media (max-width: 900px) {
+      .hero { grid-template-columns: 1fr; margin-top: 16px; }
+      .pillars { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 560px) {
+      .pillars { grid-template-columns: 1fr; }
+      .preview-link { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <div class="brand">
+        <img src="logo.svg" alt="PocketEdge Logo" />
+        <span>Pocket<span class="brand-edge">Edge</span></span>
+      </div>
+
+      <div class="top-right">
+        <span class="pill-live"><span class="dot"></span>Launching Soon</span>
+      </div>
+    </header>
+
+    <main class="hero">
+      <div>
+        <div class="eyebrow">POCKETEDGE.APP · AI DECK DISCOVERY FOR POKÉMON TCG POCKET</div>
+        <h1>
+          Shake Up the Meta.<br />
+          <span class="grad">Before Ladder Catches On.</span>
+        </h1>
+        <p class="hero-copy">
+          Our neural AI plays thousands of real games against the live tournament meta — uncovering off-meta decks nobody is running, sharpening existing lists, and testing new pack releases early.
+        </p>
+
+        <div class="waitlist-box">
+          <form class="wl-form" id="splash-form">
+            <input type="text" name="_gotcha" id="wl-gotcha" style="display:none" tabindex="-1" autocomplete="off" />
+            <input
+              id="wl-email"
+              class="wl-input"
+              type="email"
+              required
+              placeholder="Enter your email for early access…"
+            />
+            <button type="submit" class="btn-primary">Notify Me</button>
+          </form>
+          <div class="wl-note" id="wl-status">
+            Get early access when we launch — plus our latest AI deck finds. Zero spam.
+          </div>
+        </div>
+      </div>
+
+      <aside class="proof-card" aria-label="AI Discovery Preview">
+        <div class="proof-head">
+          <span class="badge-tag">AI DISCOVERY · SNEAK PEEK</span>
+          <span class="badge-zero mono">0% Ladder Share</span>
+        </div>
+        <h2 class="proof-title">16-Trainer Indeedee ex + Mimikyu ex</h2>
+        <p class="proof-sub">
+          Found by our AI with zero human decklists — only 4 Pokémon, zero evolution bricks, tested over 200 fair games vs the Top 20 C2 meta.
+        </p>
+
+        <div class="bars">
+          <div class="bar-row">
+            <div class="bar-top">
+              <span>vs #1 Entei ex / Charizard</span>
+              <span class="mono good">8–2 (80%)</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:80%"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-top">
+              <span>vs Mega Lucario ex</span>
+              <span class="mono good">6–4 (60%)</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:60%"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-top">
+              <span>vs Mega Diancie ex</span>
+              <span class="mono good">6–4 (60%)</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:60%"></div></div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-top">
+              <span>vs Miraidon ex / Suicune ex</span>
+              <span class="mono mid-txt">5–5 (50%)</span>
+            </div>
+            <div class="bar-track"><div class="bar-fill mid" style="width:50%"></div></div>
+          </div>
+        </div>
+
+        <div class="proof-foot">
+          <span>Pocket QR Codes Included</span>
+          <span class="mono">4,723 Cards Simulated</span>
+        </div>
+      </aside>
+    </main>
+
+    <section class="pillars" aria-label="What PocketEdge Does">
+      <div class="pillar">
+        <div class="p-kicker mono">01 · EARLY META</div>
+        <h3>Crack New Packs Early</h3>
+        <p>When a new set lands, our AI simulates thousands of games to sort out real contenders from early ladder hype.</p>
+      </div>
+      <div class="pillar">
+        <div class="p-kicker mono">02 · OFF-META FINDS</div>
+        <h3>Hidden Off-Meta Decks</h3>
+        <p>Discover cross-set synergies and overlooked cards that can go toe-to-toe with the top meta decks.</p>
+      </div>
+      <div class="pillar">
+        <div class="p-kicker mono">03 · DECK TUNING</div>
+        <h3>Upgrade Existing Lists</h3>
+        <p>Test exact 1-card Trainer, Tool, and Stadium swaps over hundreds of mirrored games — zero guesswork.</p>
+      </div>
+      <div class="pillar">
+        <div class="p-kicker mono">04 · COMMUNITY LAB</div>
+        <h3>Dare the AI</h3>
+        <p>Vote on underplayed or "trash" cards and challenge our AI to build a legit winning list around them.</p>
+      </div>
+    </section>
+
+    <footer class="foot">
+      <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
+        <span class="foot-brand">Pocket<span class="foot-slash"></span><span class="brand-edge">Edge</span></span>
+        <span class="mono">pocketedge.app</span>
+        <a href="mailto:hello@pocketedge.app" class="mono" style="color:var(--sky);">hello@pocketedge.app</a>
+      </div>
+      <div>Unofficial fan analytics project. Not affiliated with Nintendo, Creatures, GAME FREAK, DeNA, or The Pokémon Company.</div>
+    </footer>
+  </div>
+
+  <script>
+    const FORMSPREE_URL = "https://formspree.io/f/mnpvolpz";
+    const CONTACT_EMAIL = "";
+
+    document.getElementById("splash-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const status = document.getElementById("wl-status");
+      const email = document.getElementById("wl-email").value.trim();
+      const gotcha = document.getElementById("wl-gotcha").value;
+      if (!email || gotcha) return;
+
+      const lastSent = Number(localStorage.getItem("pe_wl_ts") || 0);
+      if (Date.now() - lastSent < 60_000) {
+        status.innerHTML = `<span class="good">✓ Already received!</span> You're on the list.`;
+        return;
+      }
+
+      if (FORMSPREE_URL) {
+        status.textContent = "Joining waitlist…";
+        try {
+          const res = await fetch(FORMSPREE_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({ email, _gotcha: gotcha, source: "pocketedge.app splash" }),
+          });
+          if (res.ok) {
+            localStorage.setItem("pe_wl_ts", String(Date.now()));
+            status.innerHTML = `<span class="good">✓ You're on the list!</span> We'll email <strong>${email}</strong> when we launch.`;
+            e.target.reset();
+            return;
+          }
+        } catch {}
+        status.textContent = "Could not send right now — please try again in a moment.";
+        return;
+      }
+
+      if (CONTACT_EMAIL) {
+        const subject = encodeURIComponent("[PocketEdge] Early Access Signup");
+        const body = encodeURIComponent(`Please add me to the PocketEdge early access list: ${email}`);
+        window.location.href = `mailto:${CONTACT_EMAIL}?subject=${subject}&body=${body}`;
+        status.innerHTML = `<span class="good">✓ Opening your email app…</span>`;
+        return;
+      }
+
+      status.innerHTML = `<span class="good">✓ Local preview:</span> Added <strong>${email}</strong>. Wire your Formspree URL before going live.`;
+      e.target.reset();
+    });
+  </script>
+</body>
+</html>
