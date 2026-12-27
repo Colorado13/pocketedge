@@ -461,6 +461,75 @@
       .true-row, .true-hdr { grid-template-columns: 32px 1fr 86px 76px; }
       .true-hdr span:nth-child(4), .true-row .hide-sm { display: none; }
     }
+
+    /* Phones */
+    @media (max-width: 640px) {
+      .wrap { width: auto; margin: 0 14px; padding: 14px 0 40px; }
+      .topbar { display: block; padding-bottom: 8px; }
+      .topbar .pill-status { display: none; }
+      .brand img { width: 34px; height: 34px; }
+      .top-links { flex-wrap: nowrap; justify-content: space-between; gap: 0; margin: 8px -6px 0; }
+      .nav-link { font-size: 0.8rem; padding: 11px 6px; white-space: nowrap; }
+      .hero { padding: 22px 0 18px; gap: 20px; }
+      .hero > * { min-width: 0; }
+      .eyebrow { font-size: 0.66rem; letter-spacing: 0.06em; }
+      h1 { font-size: clamp(1.75rem, 8.4vw, 2.3rem); }
+      .hero-copy { font-size: 0.96rem; }
+      .waitlist-box { padding: 14px; }
+      .wl-form { flex-direction: column; }
+      .wl-input { flex: none; width: 100%; font-size: 16px; padding: 13px 14px; } /* 16px stops iOS zooming in */
+      .wl-form .btn-primary { width: 100%; padding: 13px 16px; font-size: 0.95rem; }
+      .hero-badges { gap: 7px; }
+      .hbadge { font-size: 0.72rem; padding: 5px 10px; }
+      .proof-card, .sample-card { padding: 18px 16px; border-radius: 18px; }
+      .bar-top { gap: 10px; }
+      .bar-top .mono { white-space: nowrap; }
+      .hover-deck-btn { width: 100%; justify-content: center; padding: 12px 14px; }
+      .hint-bar { padding: 12px 14px; margin-bottom: 14px; }
+      .view-toggle { width: 100%; }
+      .vt-btn { flex: 1; padding: 11px 6px; }
+      .rank-panel { padding: 16px 10px 10px; border-radius: 16px; }
+      .panel-head { flex-direction: column; gap: 10px; padding: 0 4px 12px; }
+
+      .r-row { grid-template-columns: 24px minmax(0, 1fr) auto; gap: 8px; padding: 11px 10px; }
+      .r-name-line { display: block; line-height: 1.35; }
+      .r-name { white-space: normal; overflow: visible; }
+      .en-dot { margin-right: 4px; }
+      .r-name-line .qr-chip, .r-name-line .est-chip, .r-name-line .lock-chip { display: inline-block; margin-left: 4px; white-space: nowrap; }
+      .r-meta { gap: 5px; }
+      #limitless-list .qr-chip, #true-list .r-row:not(.is-sample) .qr-chip { display: none; }
+      #limitless-list .r-meta::after, #true-list .r-row:not(.is-hidden):not(.is-sample) .r-meta::after { content: "· List + QR"; color: var(--sky); font-weight: 700; }
+      .r-right { gap: 8px; }
+      .wr-box { min-width: 56px; text-align: right; }
+
+      .true-hdr { display: none; }
+      .true-row { grid-template-columns: 24px minmax(0, 1fr) auto; row-gap: 4px; }
+      .true-row .r-num { grid-row: 1 / span 2; }
+      .true-row .wr-box { grid-column: 3; grid-row: 1 / span 2; }
+      .true-row .t-lim { grid-column: 2; grid-row: 2; text-align: left !important; }
+      .true-row .t-lim .delta { display: inline-block; }
+
+      /* Deck list opens as a sheet from the bottom */
+      .deck-popover {
+        left: 0; right: 0; top: auto; bottom: 0; width: 100%; max-width: none;
+        max-height: 88vh; max-height: 88dvh; overflow-y: auto; overscroll-behavior: contain;
+        border-radius: 20px 20px 0 0; border-width: 1px 0 0;
+        padding: 18px 16px calc(16px + env(safe-area-inset-bottom));
+        transform: translateY(24px);
+      }
+      .pop-title { font-size: 1.08rem; }
+      .pop-close { width: 44px; height: 44px; font-size: 1.3rem; flex: none; }
+      .pop-body { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+      .pop-cards { max-height: none; font-size: 0.88rem; }
+      .pop-qr { width: min(230px, 70vw); margin: 0 auto; }
+      .pop-foot .btn-ghost { padding: 12px 18px; }
+
+      .foot { flex-direction: column; align-items: flex-start; }
+      .foot a { display: inline-block; padding: 6px 0; }
+    }
+    @media (max-width: 365px) {
+      .nav-link[href="privacy.html"] { display: none; } /* still in the footer */
+    }
   </style>
 </head>
 <body>
@@ -501,7 +570,7 @@
         <div class="hero-badges">
           <span class="hbadge"><strong>520 games</strong> per deck</span>
           <span class="hbadge"><strong>13 of 16</strong> clear favorites matched</span>
-          <span class="hbadge"><strong>Hover any deck</strong> for 20-card list + Pocket QR</span>
+          <span class="hbadge"><strong>Tap any deck</strong> for 20-card list + Pocket QR</span>
         </div>
       </div>
 
@@ -509,7 +578,7 @@
     </section>
 
     <div class="hint-bar">
-      <div>💡 <strong>Hover over (or tap) any unlocked deck</strong> to inspect its full 20-card list + scannable Pokémon TCG Pocket QR code. Locked PocketEdge discoveries stay hidden.</div>
+      <div>💡 <strong>Tap (or hover over) any unlocked deck</strong> to inspect its full 20-card list + scannable Pokémon TCG Pocket QR code. Locked PocketEdge discoveries stay hidden.</div>
       <div class="view-toggle" id="metric-toggle">
         <button class="vt-btn active" data-metric="wtd">vs. Top 20 Field</button>
         <button class="vt-btn" data-metric="wtd10">vs. Top 10 Meta Only</button>
@@ -713,7 +782,7 @@
                 <span>${d.is_hidden ? 'PocketEdge undiscovered archetype · 0% tournament play' : esc(d.energy)}</span>
               </div>
             </div>
-            <div style="text-align:right;">${limCol}</div>
+            <div class="t-lim" style="text-align:right;">${limCol}</div>
             <div class="mono hide-sm" style="text-align:right;font-size:0.78rem;color:var(--muted);">${esc(d.record)}</div>
             <div class="wr-box" style="text-align:right;">
               <span class="wr-val mono ${wrClass(val)}">${val.toFixed(1)}%</span>
@@ -798,6 +867,12 @@
     }
 
     function positionPopover(rect) {
+      // Phones: the stylesheet docks it to the bottom of the screen.
+      if (window.matchMedia("(max-width: 640px)").matches) {
+        pop.style.left = pop.style.top = "";
+        pop.scrollTop = 0;
+        return;
+      }
       const pw = Math.min(590, window.innerWidth * 0.95);
       const ph = pop.offsetHeight || 380;
       let left = rect.right + 14;
@@ -857,11 +932,14 @@
       if (!pop.contains(e.target) && !e.target.closest("[data-deck-id]")) closePopover();
     });
 
+    const canHover = window.matchMedia("(hover: hover)").matches;
+
     function bindPopovers() {
       document.querySelectorAll("[data-deck-id]").forEach(el => {
         const id = el.getAttribute("data-deck-id");
+        // Touch screens fake a hover on tap, which can swallow the tap itself.
         el.addEventListener("mouseenter", () => {
-          if (!pinnedDeckId) showPopover(id, el, false);
+          if (canHover && !pinnedDeckId) showPopover(id, el, false);
         });
         el.addEventListener("mouseleave", scheduleHide);
         el.addEventListener("click", (e) => {
@@ -878,29 +956,7 @@
         btn.classList.add("active");
         activeMetric = btn.getAttribute("data-metric");
         closePopover();
-        document.getElementById("eddy-wl-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const status = document.getElementById("wl-status");
-      const email = document.getElementById("wl-email").value.trim();
-      const gotcha = document.getElementById("wl-gotcha").value;
-      if (!email || gotcha) return;
-      status.textContent = "Joining waitlist…";
-      try {
-        const res = await fetch("https://formspree.io/f/mnpvolpz", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", Accept: "application/json" },
-          body: JSON.stringify({ email, _gotcha: gotcha, source: "pocketedge.app eddy" }),
-        });
-        if (res.ok) {
-          status.innerHTML = `<span style="color:var(--yellow);">✓ You're on the list!</span> We'll email <strong>${esc(email)}</strong> when we launch.`;
-          e.target.reset();
-          return;
-        }
-      } catch {}
-      status.textContent = "Could not send right now — please try again in a moment.";
-    });
-
-    renderAll();
+        renderAll();
       };
     });
 
