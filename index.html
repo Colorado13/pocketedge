@@ -510,26 +510,25 @@
       .true-row .t-lim { grid-column: 2; grid-row: 2; text-align: left !important; }
       .true-row .t-lim .delta { display: inline-block; }
 
-      /* Deck list fills the visible screen: header and buttons stay put, only the middle scrolls.
-         Top and height are set in positionPopover, because phone toolbars change the visible size. */
-      .deck-popover {
-        left: 0; right: 0; top: 0; width: 100%; max-width: none; height: 100vh; height: 100dvh;
-        display: flex; flex-direction: column; border: 0; border-radius: 0; background: #0a1230;
-        padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); transform: none;
+      /* A deck opens as its own ordinary page, not a floating panel: some phone browsers shift
+         position:fixed elements when their toolbar moves, which cut the panel off. */
+      .deck-open .wrap { display: none; }
+      .deck-popover { display: none; }
+      .deck-popover.open {
+        display: block; position: static; width: auto; max-width: none; min-height: 100vh;
+        border: 0; border-radius: 0; box-shadow: none; background: #0a1230;
+        padding: 0 16px 32px; transform: none; transition: none;
       }
-      .deck-popover::before { border-radius: 0; }
-      .pop-head, .pop-foot { flex: none; }
+      .deck-popover::before { display: none; }
+      .pop-head { position: sticky; top: 0; z-index: 1; background: #0a1230; padding-top: 12px; }
       .pop-title { font-size: 1.08rem; }
       .pop-close { width: 44px; height: 44px; font-size: 1.3rem; flex: none; }
-      .pop-body {
-        grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start;
-        flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
-      }
+      .pop-body { grid-template-columns: minmax(0, 1fr); gap: 16px; }
       .pop-cards { max-height: none; overflow: visible; font-size: 0.88rem; }
       .pop-qr { width: min(230px, 70vw); margin: 0 auto 8px; }
       .pop-foot > span { display: none; }
       .pop-foot .btn-ghost { flex: 1; padding: 14px 10px; font-size: 0.92rem; }
-      .pop-locked { margin: auto 0; }
+      .pop-locked { padding-top: 90px; }
       .pop-locked .btn-primary { padding: 14px 40px; }
 
       .foot { flex-direction: column; align-items: flex-start; }
@@ -876,37 +875,27 @@
       `;
     }
 
-    // Phones: hold the page still behind the open list, and put it back afterwards.
+    // Phones: the deck replaces the page, and Back (button or swipe) returns to the same spot.
     const isPhone = window.matchMedia("(max-width: 640px)");
-    let lockedAt = null;
-    function lockPage() {
-      if (!isPhone.matches || lockedAt !== null) return;
-      lockedAt = window.scrollY;
-      Object.assign(document.body.style, { position: "fixed", top: -lockedAt + "px", left: "0", right: "0" });
+    let returnTo = null;
+    function openDeckPage() {
+      if (returnTo === null) {
+        returnTo = window.scrollY;
+        history.scrollRestoration = "manual";
+        history.pushState({ deck: true }, "");
+      }
+      document.documentElement.classList.add("deck-open");
+      window.scrollTo(0, 0);
     }
-    function unlockPage() {
-      if (lockedAt === null) return;
-      const y = lockedAt;
-      lockedAt = null;
-      Object.assign(document.body.style, { position: "", top: "", left: "", right: "" });
-      window.scrollTo(0, y);
-    }
+    window.addEventListener("popstate", () => hidePopover());
     isPhone.addEventListener("change", () => closePopover());
-    if (window.visualViewport) {
-      const refit = () => { if (isPhone.matches && pop.classList.contains("open")) positionPopover(); };
-      window.visualViewport.addEventListener("resize", refit);
-      window.visualViewport.addEventListener("scroll", refit);
-    }
 
     function positionPopover(rect) {
       if (isPhone.matches) {
-        const vv = window.visualViewport;
-        pop.style.left = "";
-        pop.style.top = (vv ? vv.offsetTop : 0) + "px";
-        pop.style.height = (vv ? vv.height : window.innerHeight) + "px";
+        pop.style.left = pop.style.top = "";
+        openDeckPage();
         return;
       }
-      pop.style.height = "";
       const pw = Math.min(590, window.innerWidth * 0.95);
       const ph = pop.offsetHeight || 380;
       let left = rect.right + 14;
@@ -933,7 +922,6 @@
       pop.innerHTML = renderPopoverContent(d);
       pop.classList.add("open");
       pop.setAttribute("aria-hidden", "false");
-      lockPage();
       positionPopover(el.getBoundingClientRect());
       const cb = document.getElementById("pop-copy-btn");
       if (cb) {
@@ -947,10 +935,20 @@
     }
 
     function closePopover() {
+      if (returnTo !== null) history.back(); // popstate does the closing
+      else hidePopover();
+    }
+
+    function hidePopover() {
       pinnedDeckId = null;
-      unlockPage();
       pop.classList.remove("open");
       pop.setAttribute("aria-hidden", "true");
+      if (returnTo !== null) {
+        const y = returnTo;
+        returnTo = null;
+        document.documentElement.classList.remove("deck-open");
+        window.scrollTo(0, y);
+      }
     }
 
     function scheduleHide() {
@@ -965,7 +963,7 @@
     pop.addEventListener("mouseenter", () => clearTimeout(hideTimer));
     pop.addEventListener("mouseleave", scheduleHide);
     document.addEventListener("click", (e) => {
-      if (!pop.contains(e.target) && !e.target.closest("[data-deck-id]")) closePopover();
+      if (returnTo === null && !pop.contains(e.target) && !e.target.closest("[data-deck-id]")) closePopover();
     });
 
     const canHover = window.matchMedia("(hover: hover)").matches;
